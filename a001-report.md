@@ -8,7 +8,7 @@ tools: "MATLAB"
 math: true
 summary: "Full technical report for A001: method, verification against OptimumLap, numerical check, results and sensitivity."
 image: /assets/img/a001-speed-overlay.png
-image_caption: "Coventry FSUK car, ClA 6, FSEC 2025. A001 59.35 s against OptimumLap 58.98 s (+0.6%). Speeds agree within 2 km/h over 81% of the lap (RMS 1.5 km/h); the largest gap is +8 km/h in one corner at 297 m. Small jitter mid-corner is curvature noise (see Numerical check)."
+image_caption: "Speed trace from the earlier run with drive grip 0.45 (Coventry FSUK car, ClA 6, FSEC 2025): A001 59.35 s against OptimumLap 58.98 s. Speeds agree within 2 km/h over 81% of the lap (RMS 1.5 km/h); the largest gap is +8 km/h in one corner at 297 m. Small jitter mid-corner is curvature noise (see Numerical check)."
 ---
 
 [← Back to the A001 summary]({{ '/projects/02-a001/' | relative_url }})
@@ -57,7 +57,7 @@ Laps repeat until lap time and start speed settle, which takes 3 laps.
 |---|---|
 | Constant μ, no tyre load sensitivity | faster than real tyres; aero benefit overstated |
 | No load transfer (point mass) | with constant μ, total grip is unchanged, so no direct effect in this model; on a real car the direction depends on how each axle and combined slip limit, so it is not predictable from this model |
-| Drive grip a fixed 0.45 of tyre grip (no rearward transfer under acceleration) | likely slower out of corners |
+| Drive grip a fixed 0.50 of tyre grip: driven axle only, no rearward transfer under acceleration | likely slower out of corners |
 | Centreline, not racing line | slower |
 | No shift time, best gear always selected | faster |
 
@@ -81,29 +81,31 @@ Bugs the A/B test found, largest first:
 4. **The convergence check never passed.** It compared against an empty entry, so every run hit the 20 s timeout. Now it settles in 3 laps.
 5. **Gears stopped at the 12,250 rpm upshift point,** not the 13,000 rpm limiter. Worth 0.05 s.
 
-**Rear-wheel drive.** OptimumLap does not publish how its 2WD option works. I tested two ways of copying it on the test car: cutting engine force to 45%, or limiting drive force to 45% of tyre grip (only the rear tyres push). Grip × 0.45 matched OptimumLap 2WD (+0.36 / −0.11 / −0.69 s at ClA 0.5 / 3 / 6); power × 0.45 did not (−1.88 / −1.66 / −0.79 s) and capped the Coventry car at 88 km/h. A001 uses λ = 0.45 on drive grip, in the forward pass only; braking uses all four tyres. λ = 0.45 copies OptimumLap's 2WD; it is not this car's rear weight share (0.53).
+**Rear-wheel drive.** OptimumLap does not publish how its 2WD option works. I tested two ways of copying it on the test car: cutting engine force to 45%, or limiting drive force to 45% of tyre grip (only the rear tyres push). Grip × 0.45 matched OptimumLap 2WD (+0.36 / −0.11 / −0.69 s at ClA 0.5 / 3 / 6); power × 0.45 did not (−1.88 / −1.66 / −0.79 s) and capped the Coventry car at 88 km/h. That first version used λ = 0.45 on drive grip, fitted to copy OptimumLap's 2WD. The current version runs both tools at the same physical fidelity (2WD, load transfer off) and uses λ = 0.50: with no load transfer, only the driven axle's share of the grip is available for traction, and with equal weight on each axle that share is 0.50. The car's static rear weight share is 0.53, so 0.50 is slightly conservative. λ is applied in the forward pass only; braking uses all four tyres.
 
 **Coventry FSUK car against OptimumLap.** Matched inputs in both tools (280 kg, Kawasaki turbo dyno map, μ<sub>x</sub> 1.6, μ<sub>y</sub> 1.55, ClA 6 / CdA 2.0, 2WD, overall ratio 7.6, rev limit 11,635 rpm, FSEC 2025 track), except wheel radius (A001 0.223 m, OptimumLap 0.23 m) and drivetrain efficiency (98% against 100%). Wheel radius does not affect lap time here: changing it from 0.2032 to 0.223 m moved no lap time by more than 0.001 s, because rear grip, not the engine, limits acceleration. Compared on lap time, top speed and minimum speed:
 
-|  | OptimumLap 2WD | A001, λ 0.45 | Δ |
-|---|---:|---:|---:|
-| Lap time | 58.98 s | 59.35 s | +0.6% |
-| Top speed | 110.6 km/h | 109.3 km/h | −1.1% |
-| Minimum speed | 31.2 km/h | 31.3 km/h | +0.3% |
+|  | OptimumLap 2WD | A001, λ 0.50 (current) | Δ | A001, λ 0.45 (earlier) | Δ |
+|---|---:|---:|---:|---:|---:|
+| Lap time | 58.98 s | 58.71 s | −0.46% | 59.35 s | +0.6% |
+| Top speed | 110.6 km/h | 110.0 km/h | −0.5% | 109.3 km/h | −1.2% |
+| Minimum speed | 31.2 km/h | 31.3 km/h | +0.3% | 31.3 km/h | +0.3% |
+
+At ClA 1 / CdA 1.167 (λ 0.50), A001's top and minimum speeds are 106.1 and 30.1 km/h against about 107.5 and 30 km/h read off OptimumLap's plot (−1.3% and +0.3%). The OptimumLap lap time for this case was not recorded.
 
 OptimumLap values are from its exported results. Speed traces agree within 2 km/h over 81% of the lap (RMS 1.5 km/h). A λ sweep puts OptimumLap's lap between λ = 0.45 (59.35 s) and 0.50 (58.71 s), at about 0.47.
 
-**Parameter sources.** One value is fitted; the rest come from the car data sheet and were not tuned to OptimumLap.
+**Parameter sources.** No value is fitted to OptimumLap in the current version: λ comes from the 2WD, no-load-transfer assumption, and the rest come from the car data sheet.
 
 | Parameter | Value | Source |
 |---|---|---|
-| Drive-grip share λ | 0.45 | fitted: chosen to copy OptimumLap's 2WD (OptimumLap fits ≈ 0.47) |
+| Drive-grip share λ | 0.50 | physical assumption: 2WD, no load transfer (the earlier fitted value was 0.45; OptimumLap's 2WD fits ≈ 0.47) |
 | Mass, tyre μ<sub>x</sub> / μ<sub>y</sub> | 280 kg, 1.6 / 1.55 | car data sheet |
 | Engine torque map | Kawasaki turbo dyno map | car data sheet |
 | Gear ratios, rev limit, wheel radius | overall 7.6, 11,635 rpm, 0.223 m | car data sheet |
 | Aero ClA / CdA | 6 / 2.0 | aero map |
 
-Because λ was chosen against OptimumLap, the 0.6% lap-time match is not fully independent. The minimum speed (31.3 against 31.2 km/h) is: it is the same for every λ from 0.45 to 0.55, because it is set by cornering grip, not drive grip.
+Lap time still depends on λ (59.35 s at 0.45, 58.71 s at 0.50), so the lap-time match is only as good as the 2WD, no-load-transfer assumption. The minimum speed (31.3 against 31.2 km/h) does not depend on λ: it is the same for every λ from 0.45 to 0.55, because it is set by cornering grip, not drive grip.
 
 **The gap left grows with downforce:** 0.2 s at ClA 0.5, 0.8 s at ClA 6. The track is not the cause: my converted track matches OptimumLap's length and net heading exactly (985.06 m, −360.00°), with minimum radius 0.7% larger. Load sensitivity is not the cause either: it is switched off in the OptimumLap runs (both mass-friction terms are 0). The cause is not yet found.
 
@@ -121,7 +123,7 @@ Not converged: halving ds adds 0.33 s (0.5%). Curvature comes from finite differ
 
 ## Results
 
-<p class="small">FSEC 2025 (985 m) · Coventry FSUK car: 280 kg, Kawasaki turbo dyno map, μ<sub>x</sub> 1.6, μ<sub>y</sub> 1.55, rear-wheel drive (λ 0.45 on drive grip) · ClA 1</p>
+<p class="small">FSEC 2025 (985 m) · Coventry FSUK car: 280 kg, Kawasaki turbo dyno map, μ<sub>x</sub> 1.6, μ<sub>y</sub> 1.55, rear-wheel drive (λ 0.45 on drive grip; these runs were made before the switch to 0.50) · ClA 1</p>
 
 - Flying lap: 65.9 s ± 0.3 s
 - Standing start: 67.1 s ± 0.3 s
